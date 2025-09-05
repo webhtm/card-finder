@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Card Finder Game</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(to right, #333, black);
+            color: #ffffff;
+            margin: 0;
+            min-height: 100vh;
+            font-family:Georgia;
+        }
+        button, select, card {
+            font-family: Georgia;
+        }
+        button:focus{
+            outline:none;
+            border:1px solid white;
+        }
+        button:active {
+            transform: scale(1.05);
+        }
+        button{transistion: 0.3s all}
+        #header {
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        #controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        h1 {
+            margin-bottom:0px;
+        }
+        #grid {
+            display: grid;
+            grid-gap: 4px;
+            margin-bottom: 20px;
+            background-color: #1c1c1c;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        .card {
+            perspective: 1000px;
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s ease;
+            transform-style: preserve-3d;
+        }
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+        .card-front {
+            background: linear-gradient(to right, #4CAF50, #2196F3);
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+        .card-back.success {
+            background: linear-gradient(to right, #6f4e37, #a1887f);
+        }
+        .card-back.fail {
+            background: linear-gradient(to right, #d32f2f, #ff5252);
+        }
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card:not(.flipped):hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .card.flipped {
+            cursor: default;
+        }
+        #status {
+            font-size: 18px;
+            margin: 10px 0;
+        }
+        #score {
+            font-size: 20px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #1e88e5;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: background-color 0.2s ease;
+        }
+        button:hover {
+            background-color: #1565c0;
+        }
+        select {
+            padding: 10px;
+            background-color: #424242;
+            color: #ffffff;
+            border: 1px solid #212121;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 300px;
+            text-align: center;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .modal button {
+            margin: 10px 0 0 0;
+            margin-left: 0;
+        }
+        #loading {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            width: 24px;
+            height: 24px;
+            border: 3px solid #ffffff;
+            border-top: 3px solid #1e88e5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            background: rgba(51, 51, 51, 0.7);
+            padding: 8px;
+            box-sizing: border-box;
+        }
+        select:focus {
+            background-color:#222;
+            border:1px solid white;
+            outline:none;
+        }
+        @keyframes spin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        @media (max-width: 600px) {
+            #grid {
+                grid-gap: 2px;
+                padding: 5px;
+            }
+            .card-front, .card-back {
+                font-size: 18px;
+            }
+            button, select {
+                padding: 8px 16px;
+                font-size: 14px;
+            }
+            #loading {
+                width: 20px;
+                height: 20px;
+                border: 2px solid #ffffff;
+                border-top: 2px solid #1e88e5;
+                padding: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <h1>Card Finder Game</h1>
+        <p id="status"></p><p id="score">Score: 0</p>
+    </div>
+    <div id="controls">
+        <select id="difficulty"></select>
+        <button onclick="startGame()">Start Game</button>
+        <button id="restart" onclick="startGame()" style="display: none;">Restart Game</button>
+    </div>
+    <div id="grid">
+        <div id="loading"></div>
+    </div>
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <p id="modal-message">Game Over! You lost.</p>
+            <button onclick="closeModal(); startGame()">Restart</button>
+        </div>
+    </div>
+
+    <script>
+        const difficulties = [
+            { name: 'Beginner', size: 3, chances: 4 },
+            { name: 'Easy', size: 4, chances: 10 },
+            { name: 'Medium', size: 7, chances: 14 },
+            { name: 'Hard', size: 10, chances: 20 },
+        ];
+
+        let score = 0;
+        let currentTargets = [];
+        let found = 0;
+        let chances = 0;
+        let gridSize = 0;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const select = document.getElementById('difficulty');
+            difficulties.forEach((diff, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${diff.name}: ${diff.size}x${diff.size}`;
+                select.appendChild(option);
+            });
+        });
+
+        function startGame() {
+            closeModal();
+            document.getElementById('restart').style.display = 'none';
+            document.getElementById('loading').style.display = 'none';
+            const select = document.getElementById('difficulty');
+            const index = parseInt(select.value);
+            const level = difficulties[index];
+            gridSize = level.size;
+            chances = level.chances;
+            found = 0;
+            
+
+            // Generate random targets
+            currentTargets = [];
+            while (currentTargets.length < 4) {
+                const pos = Math.floor(Math.random() * (gridSize * gridSize));
+                if (!currentTargets.includes(pos)) {
+                    currentTargets.push(pos);
+                }
+            }
+
+            // Set cell size dynamically, cap at 60px
+            const maxWidth = Math.min(window.innerWidth - 40, 800);
+            const cellSize = Math.min(60, Math.floor(maxWidth / gridSize));
+            const grid = document.getElementById('grid');
+            grid.style.gridTemplateColumns = `repeat(${gridSize}, ${cellSize}px)`;
+            grid.innerHTML = '<div id="loading"></div>';
+
+            for (let i = 0; i < gridSize * gridSize; i++) {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.id = i;
+                card.style.width = `${cellSize}px`;
+                card.style.height = `${cellSize}px`;
+
+                const inner = document.createElement('div');
+                inner.classList.add('card-inner');
+
+                const front = document.createElement('div');
+                front.classList.add('card-front');
+
+                const back = document.createElement('div');
+                back.classList.add('card-back');
+
+                inner.appendChild(front);
+                inner.appendChild(back);
+                card.appendChild(inner);
+
+                card.onclick = handleClick;
+                grid.appendChild(card);
+            }
+
+            updateStatus();
+            document.getElementById('score').textContent = `Score: ${score}`;
+        }
+
+        function handleClick() {
+            if (this.classList.contains('flipped')) return;
+
+            const id = parseInt(this.dataset.id);
+            const back = this.querySelector('.card-back');
+
+            if (currentTargets.includes(id)) {
+                back.classList.add('success');
+                found++;
+                if (found === 4) {
+                    winGame();
+                }
+            } else {
+                back.classList.add('fail');
+                back.textContent = 'X';
+                chances--;
+                if (chances < 0) {
+                    loseGame();
+                    return;
+                }
+            }
+
+            this.classList.add('flipped');
+            updateStatus();
+        }
+
+        function updateStatus() {
+            document.getElementById('status').textContent = `Chances left: ${chances} | Found: ${found}/4`;
+        }
+
+        function winGame() {
+            score += 4;
+            document.getElementById('score').textContent = `Score: ${score}`;
+            document.getElementById('status').textContent = 'You won!';
+            document.getElementById('loading').style.display = 'block';
+            setTimeout(() => {
+                document.getElementById('loading').style.display = 'none';
+                startGame();
+            }, 2000);
+        }
+
+        function loseGame() {
+            document.getElementById('status').textContent = '';
+            document.getElementById('modal-message').textContent = 'Game Over! You lost.';
+            document.getElementById('modal').style.display = 'flex';
+            const cards = document.querySelectorAll('.card:not(.flipped)');
+            cards.forEach(card => {
+                card.onclick = null;
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        window.addEventListener('resize', () => {
+            if (gridSize > 0) {
+                const maxWidth = Math.min(window.innerWidth - 40, 800);
+                const cellSize = Math.min(60, Math.floor(maxWidth / gridSize));
+                const grid = document.getElementById('grid');
+                grid.style.gridTemplateColumns = `repeat(${gridSize}, ${cellSize}px)`;
+                const cards = document.querySelectorAll('.card');
+                cards.forEach(card => {
+                    card.style.width = `${cellSize}px`;
+                    card.style.height = `${cellSize}px`;
+                });
+            }
+        });
+       
+            
+    </script>
+</body>
+</html>
